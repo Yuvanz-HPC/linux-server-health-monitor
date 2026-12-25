@@ -1,5 +1,6 @@
 
 #!/bin/bash
+set -o pipefail
 
 # Linux Server Health Monitoring Toolkit
 # Author: Yuvance
@@ -132,6 +133,79 @@ if [ -f /var/run/reboot-required ]; then
 else
     echo "No reboot flag detected"
 fi
+
+# CPU UTILIZATION PERCENTAGE
+
+echo ""
+echo "----------- CPU UTILIZATION --------------"
+
+CPU1=$(awk '/^cpu / {print $2+$3+$4+$5+$6+$7+$8, $5}' /proc/stat)
+
+sleep 1
+
+CPU2=$(awk '/^cpu / {print $2+$3+$4+$5+$6+$7+$8, $5}' /proc/stat)
+
+read TOTAL1 IDLE1 <<< "$CPU1"
+read TOTAL2 IDLE2 <<< "$CPU2"
+
+CPU_USAGE=$(awk -v t1="$TOTAL1" -v t2="$TOTAL2" \
+-v i1="$IDLE1" -v i2="$IDLE2" \
+'BEGIN {
+    total=t2-t1
+    idle=i2-i1
+    if(total>0)
+        printf "%.1f", (total-idle)*100/total
+    else
+        print 0
+}')
+
+echo "CPU Utilization: ${CPU_USAGE}%"
+
+# OVERALL SERVER HEALTH
+
+echo ""
+echo "----------- OVERALL HEALTH ---------------"
+
+CPU_STATUS=$(awk -v v="$CPU_USAGE" 'BEGIN {
+    if(v>=90) print "CRITICAL"
+    else if(v>=80) print "WARNING"
+    else print "HEALTHY"
+}')
+
+MEM_STATUS=$(awk -v v="$MEMORY_USAGE" 'BEGIN {
+    if(v>=90) print "CRITICAL"
+    else if(v>=80) print "WARNING"
+    else print "HEALTHY"
+}')
+
+DISK_STATUS=$(awk -v v="$DISK_USAGE" 'BEGIN {
+    if(v>=90) print "CRITICAL"
+    else if(v>=80) print "WARNING"
+    else print "HEALTHY"
+}')
+
+echo "CPU Health    : $CPU_STATUS"
+echo "Memory Health : $MEM_STATUS"
+echo "Disk Health   : $DISK_STATUS"
+
+if [[ "$CPU_STATUS" == "CRITICAL" || \
+      "$MEM_STATUS" == "CRITICAL" || \
+      "$DISK_STATUS" == "CRITICAL" ]]; then
+
+    OVERALL_STATUS="CRITICAL"
+
+elif [[ "$CPU_STATUS" == "WARNING" || \
+        "$MEM_STATUS" == "WARNING" || \
+        "$DISK_STATUS" == "WARNING" ]]; then
+
+    OVERALL_STATUS="WARNING"
+
+else
+    OVERALL_STATUS="HEALTHY"
+fi
+
+echo ""
+echo "FINAL SERVER STATUS: $OVERALL_STATUS"
 
 echo ""
 echo "=========================================="
