@@ -77,6 +77,53 @@ ps -eo pid,comm,%cpu,%mem --sort=-%cpu | head -10
 
 # SYSTEM STATUS
 
+# SERVICE MONITORING
+
+echo ""
+echo "----------- SERVICE MONITORING ------------"
+
+check_service() {
+    SERVICE_NAME="$1"
+
+    if systemctl is-active --quiet "$SERVICE_NAME"; then
+        echo "HEALTHY: $SERVICE_NAME is running"
+    else
+        echo "WARNING: $SERVICE_NAME is not active"
+    fi
+}
+
+# SSH service check
+if systemctl list-unit-files ssh.service --no-legend 2>/dev/null | grep -q ssh.service; then
+    check_service ssh
+elif systemctl list-unit-files sshd.service --no-legend 2>/dev/null | grep -q sshd.service; then
+    check_service sshd
+else
+    echo "INFO: SSH service not installed"
+fi
+
+# Failed system services
+echo ""
+echo "----------- FAILED SYSTEM UNITS ------------"
+
+FAILED_UNITS=$(systemctl --failed --no-legend --plain)
+
+if [ -z "$FAILED_UNITS" ]; then
+    echo "HEALTHY: No failed system services detected"
+else
+    echo "WARNING: Failed system services detected"
+    echo "$FAILED_UNITS"
+fi
+
+# Network connectivity check
+echo ""
+echo "----------- NETWORK STATUS ----------------"
+
+if ip route show default | grep -q default; then
+    echo "HEALTHY: Default network route is configured"
+else
+    echo "WARNING: No default network route detected"
+fi
+
 echo ""
 echo "------------- SYSTEM STATUS --------------"
 
