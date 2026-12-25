@@ -11,6 +11,12 @@ A lightweight Bash-based monitoring tool for Linux infrastructure engineers to i
 - Disk filesystem capacity monitoring
 - Top CPU-consuming processes
 - Basic system diagnostics
+- CPU utilization percentage monitoring
+- SSH service health checks
+- Failed systemd unit detection
+- Default network route verification
+- Reboot-required status detection
+- Timestamped health report logging
 
 ## 🛠️ Technologies
 
